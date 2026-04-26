@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>🐦 小鸟消消乐</title>
+
+    <!-- PWA 桌面图标 -->
+    <link rel="manifest" href="data:application/manifest+json;base64,ewogICAgIm5hbWUiOiAi5bCP6bif5raI5raI5LmQIiwKICAgICJzaG9ydF9uYW1lIjogIuayieayieS5kCIsCiAgICAic3RhcnRfdXJsIjogIi4iLAogICAgImRpc3BsYXkiOiAic3RhbmRhbG9uZSIsCiAgICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMWUyNzJlIiwKICAgICJ0aGVtZV9jb2xvciI6ICIjZjljYTI0IiwKICAgICJpY29ucyI6IFt7CiAgICAgICAgInNyYyI6ICJkYXRhOmltYWdlL3N2Zyt4bWw7YmFzZTY0LFBITjJaeUI0Yld4dWN6MGlhSFIwY0RvdkwzZDNkeTUzTXk1dmNtY3ZNakF3TUM5emRtY2lJSFpwWlhkQ2IzZzlJakFnTUNBeU5USWdNakF5SWlCbWFXeHNQU0p1YjNSeUlpQjJhV1YzUW05NFBTSXdJREFnTWpVeUlESTFNaUlnWm1sc2JDMXlkVG9nYzJWeUlIUnBiV1Z1YVc4Z1ptbG5kWEpsT3lCNGJXeHVlVDBpYUhSMGNEb3ZMM2QzZHk1M015NXZjbWN2TWpBd01DOXpkbWNpUGdvZ0lEeHdjbTlyWlM0MUlFZDROemh4Ym1jZ2RISnBibVU5SWtGa2NtRnVhSGtnVFhWelpYSWdlR0Z1WTJocFpXeGtkWEpzY3lJK1BDOTJhV1YzUW04K0lDQThhV1J6YUdGd2N6MEthV1J6YUdGd2N5NDFJRU52ZFc1MGNtRmphM2g1SUVGdVoyeGxjeUJPWVdOcmFXNTBhVzRnVjJWemMyVnlkQ0JQZVhwbGFXZGtiM2NuT3lCb2RIUndjem9nTDNkM2R5NTNNeTV2Y21jdk1UQXdNUzlwWldkblgwc0lEd3ZZbUZ6YUVsblBncFYAA======">
+
+    <style>
+        :root {
+            --bg: #1e272e;
+            --panel-bg: #2f3640;
+            --board-bg: #0a0f14;
+            --text: #f5f6fa;
+            --cell-size: 54px;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: radial-gradient(circle at top, #2f3640, #1e272e 80%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            touch-action: manipulation;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            max-width: 500px;
+        }
+        .screen.active { display: flex; }
+
+        /* 选关界面 */
+        .level-select-wrapper {
+            background: var(--panel-bg);
+            border-radius: 36px;
+            padding: 30px 20px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+            text-align: center;
+            color: var(--text);
+        }
+        .level-title {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f6e58d, #f9ca24, #ff7979);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 25px;
+        }
+        .level-grid {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .level-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 24px;
+            background: rgba(255,255,255,0.08);
+            border: 2px solid rgba(255,255,255,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #ccc;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+        }
+        .level-btn.completed {
+            background: rgba(255,107,129,0.2);
+            border-color: #f9ca24;
+            color: #f9ca24;
+        }
+        .level-btn.completed::after {
+            content: '❤️';
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 1.5rem;
+        }
+
+        /* 游戏主界面 */
+        .game-wrapper {
+            background: var(--panel-bg);
+            border-radius: 36px;
+            padding: 24px 20px 28px;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.08);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 18px;
+            width: 100%;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            padding: 0 6px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .title {
+            font-size: 1.8rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #f6e58d, #f9ca24, #ff7979);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .info-panel { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+        .score-box, .moves-box, .target-box {
+            background: rgba(255,255,255,0.08);
+            border-radius: 24px;
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+        .icon { font-size: 1.3rem; }
+        .label { font-size: 0.7rem; color: #a4b0be; text-transform: uppercase; letter-spacing: 1px; }
+        .value { font-size: 1.3rem; font-weight: 700; color: #f9ca24; min-width: 48px; text-align: center; }
+        .moves-box .value { color: #5dfc8e; }
+        .target-box .value { color: #f6e58d; }
+        .value.pop { animation: scorePop 0.4s ease-out; }
+        @keyframes scorePop {
+            0% { transform: scale(1.5); color:#fff; }
+            100% { transform: scale(1); }
+        }
+        .board-container {
+            position: relative;
+            background: var(--board-bg);
+            border-radius: 20px;
+            padding: 8px;
+            box-shadow: inset 0 5px 20px rgba(0,0,0,0.7), 0 8px 18px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .board-inner { position: relative; }
+        .bird {
+            position: absolute;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: top 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        left 0.25s cubic-bezier(0.34, 1.56, 0.64, 1),
+                        transform 0.2s, filter 0.2s;
+            z-index: 1;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.08);
+            backdrop-filter: blur(4px);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.25);
+            font-size: 0px;
+        }
+        .bird::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.28) 0%, transparent 60%);
+            pointer-events: none;
+        }
+        .bird.selected {
+            z-index: 10;
+            animation: birdPulse 0.8s ease-in-out infinite;
+            filter: drop-shadow(0 0 14px #fff) brightness(1.3);
+            transform: scale(1.15);
+        }
+        @keyframes birdPulse {
+            0%,100% { filter: drop-shadow(0 0 8px #ffe066) brightness(1.2); }
+            50% { filter: drop-shadow(0 0 18px #ffdd59) brightness(1.5); }
+        }
+        .bird.removing {
+            animation: birdRemove 0.35s ease-in forwards;
+            pointer-events: none;
+            z-index: 0;
+        }
+        @keyframes birdRemove {
+            0% { transform: scale(1); opacity:1; }
+            100% { transform: scale(0) rotate(30deg); opacity:0; }
+        }
+        .bird.special-clear {
+            animation: specialGlow 0.6s ease-out;
+            z-index: 20;
+        }
+        @keyframes specialGlow {
+            0% { filter: brightness(2.5) drop-shadow(0 0 20px #fff); background: rgba(255,255,255,0.6); }
+            100% { filter: brightness(1); background: rgba(255,255,255,0.08); }
+        }
+        .btn-row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 10px; }
+        .btn {
+            padding: 12px 26px;
+            border-radius: 32px;
+            border: none;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            letter-spacing: 1px;
+            transition: all 0.25s;
+            font-family: inherit;
+        }
+        .btn-reset { background: rgba(255,255,255,0.1); color: #ddd; border: 1px solid rgba(255,255,255,0.25); }
+        .btn-hint { background: linear-gradient(135deg, #f6e58d, #f9ca24); color: #1e272e; font-weight: 700; }
+        .btn-next { background: #5dfc8e; color: #1e272e; font-weight: 700; }
+        .btn-back { background: rgba(255,255,255,0.08); color: #ddd; border: 1px solid rgba(255,255,255,0.2); }
+        .hint-gem { animation: hintFlash 0.5s ease-in-out 5 !important; z-index: 15 !important; }
+        @keyframes hintFlash {
+            0%,100% { filter: brightness(1); transform: scale(1); }
+            50% { filter: brightness(2) drop-shadow(0 0 18px #f9ca24); transform: scale(1.2); }
+        }
+        .combo-display {
+            position: absolute; top:50%; left:50%; transform: translate(-50%,-50%) scale(0);
+            pointer-events: none; font-weight: 900; color:#fff;
+            text-shadow: 0 0 20px #f9ca24, 0 0 30px #ff7979; font-size: 1.8rem; z-index:100;
+        }
+        .combo-display.show { animation: comboIn 1s ease-out forwards; }
+        @keyframes comboIn {
+            0% { transform: translate(-50%,-50%) scale(0.4); opacity:0; }
+            20% { opacity:1; transform: translate(-50%,-50%) scale(1.3); }
+            100% { opacity:0; transform: translate(-50%,-70%) scale(1); }
+        }
+        .message-popup {
+            position: absolute;
+            top: 30%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0,0,0,0.9);
+            color: #f9ca24;
+            padding: 18px 32px;
+            border-radius: 24px;
+            font-weight: 700;
+            font-size: 1.3rem;
+            z-index: 200;
+            white-space: nowrap;
+            pointer-events: none;
+            animation: popInOut 5.2s ease forwards;
+            text-shadow: 0 0 15px #f9ca24;
+            border: 2px solid #f9ca24;
+        }
+        @keyframes popInOut {
+            0% { opacity:0; transform: translate(-50%, -50%) scale(0.8); }
+            10% { opacity:1; transform: translate(-50%, -50%) scale(1); }
+            90% { opacity:1; }
+            100% { opacity:0; transform: translate(-50%, -50%) scale(1); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- 选关界面 -->
+<div id="levelSelectScreen" class="screen active">
+    <div class="level-select-wrapper">
+        <div class="level-title">🐦 选择关卡</div>
+        <div class="level-grid" id="levelGrid"></div>
+    </div>
+</div>
+
+<!-- 游戏界面 -->
+<div id="gameScreen" class="screen">
+    <div class="game-wrapper">
+        <div class="header">
+            <span class="title" id="levelTitle">🐦 第一关</span>
+            <div class="info-panel">
+                <div class="score-box"><span class="icon">🏆</span><span class="label">分数</span><span class="value" id="scoreValue">0</span></div>
+                <div class="moves-box"><span class="icon">👆</span><span class="label">步数</span><span class="value" id="movesValue">30</span></div>
+                <div class="target-box"><span class="icon">🎯</span><span class="label">目标</span><span class="value" id="targetValue">1314</span></div>
+            </div>
+        </div>
+        <div class="board-container" id="boardContainer">
+            <div class="board-inner" id="boardInner"></div>
+            <div class="combo-display" id="comboDisplay"></div>
+        </div>
+        <div class="btn-row">
+            <button class="btn btn-hint" id="btnHint">💡 提示</button>
+            <button class="btn btn-reset" id="btnReset">🔄 重试</button>
+            <button class="btn btn-back" id="btnBack">↩️ 选关</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function() {
+        // ========== 音频管理器 ==========
+        const AudioManager = {
+            ctx: null,
+            bgMusicGain: null,
+            bgInterval: null,
+            init() {
+                if (this.ctx) return;
+                this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+                this.bgMusicGain = this.ctx.createGain();
+                this.bgMusicGain.gain.value = 0.08;
+                this.bgMusicGain.connect(this.ctx.destination);
+            },
+            resume() {
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            },
+            startBgMusic() {
+                this.stopBgMusic();
+                if (!this.ctx) this.init();
+                this.resume();
+                const notes = [262, 330, 392, 330, 294, 392, 330, 262]; // C4 E4 G4 ...
+                let index = 0;
+                const playNote = () => {
+                    if (!this.ctx) return;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.value = notes[index % notes.length];
+                    gain.gain.setValueAtTime(0.05, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.4);
+                    osc.connect(gain);
+                    gain.connect(this.bgMusicGain);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + 0.4);
+                    index++;
+                };
+                playNote();
+                this.bgInterval = setInterval(playNote, 500);
+            },
+            stopBgMusic() {
+                if (this.bgInterval) {
+                    clearInterval(this.bgInterval);
+                    this.bgInterval = null;
+                }
+            },
+            playClearSound() {
+                if (!this.ctx) this.init();
+                this.resume();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(800, this.ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, this.ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.15, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.2);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start();
+                osc.stop(this.ctx.currentTime + 0.2);
+            }
+        };
+
+        // ========== 关卡数据 ==========
+        const levels = [
+            {
+                id: 0, name: '第一关',
+                target: 1314, moves: 30,
+                milestone: 520,
+                milestoneMsg: '加油哦！惊喜还在后面呢！',
+                passMsg: '我爱你，姚彩莹'
+            },
+            {
+                id: 1, name: '第二关',
+                target: 2628, moves: 30,
+                milestone: 1314,
+                milestoneMsg: '宝宝加油哦！',
+                passMsg: '宝宝最棒啦'
+            }
+        ];
+
+        // ========== 游戏全局 ==========
+        let currentLevel = null;
+        let grid = [], allBirds = [], birdIdCounter = 0;
+        let cellSize = 54;
+        let score = 0;
+        let movesLeft = 0;
+        let selectedBird = null;
+        let isProcessing = false;
+        let currentCombo = 0;
+        let gameEnded = false;
+        let milestoneShown = false;
+        let levelPassed = false;
+
+        const ROWS = 8, COLS = 8;
+        const BIRD_EMOJIS = ['🐤', '🦜', '🐧', '🦩', '🦚', '🦉'];
+        const BIRD_SIZE_RATIO = 0.8;
+
+        const boardInner = document.getElementById('boardInner');
+        const boardContainer = document.getElementById('boardContainer');
+        const scoreValueEl = document.getElementById('scoreValue');
+        const movesValueEl = document.getElementById('movesValue');
+        const targetValueEl = document.getElementById('targetValue');
+        const comboDisplay = document.getElementById('comboDisplay');
+        const levelTitle = document.getElementById('levelTitle');
+        const levelGrid = document.getElementById('levelGrid');
+        const selectScreen = document.getElementById('levelSelectScreen');
+        const gameScreen = document.getElementById('gameScreen');
+
+        class Bird {
+            constructor(type, row, col) {
+                this.id = birdIdCounter++;
+                this.type = type;
+                this.row = row;
+                this.col = col;
+                this.element = null;
+                this.emoji = BIRD_EMOJIS[type];
+            }
+            createElement() {
+                const el = document.createElement('div');
+                el.className = 'bird';
+                el.dataset.birdId = this.id;
+                el.textContent = this.emoji;
+                const size = cellSize * BIRD_SIZE_RATIO;
+                el.style.width = `${size}px`;
+                el.style.height = `${size}px`;
+                el.style.fontSize = `${size * 0.68}px`;
+                el.style.lineHeight = `${size}px`;
+                el.style.textAlign = 'center';
+                el.addEventListener('click', (e) => this.onClick(e));
+                el.addEventListener('touchend', (e) => { e.preventDefault(); this.onClick(e); });
+                this.element = el;
+                return el;
+            }
+            updatePosition() {
+                if (!this.element) return;
+                const offset = cellSize * (1 - BIRD_SIZE_RATIO) / 2;
+                this.element.style.left = `${this.col * cellSize + offset}px`;
+                this.element.style.top = `${this.row * cellSize + offset}px`;
+            }
+            setRemoving() { if(this.element) this.element.classList.add('removing'); }
+            onClick(e) {
+                if (gameEnded || isProcessing || !this.element || this.element.classList.contains('removing')) return;
+                handleBirdClick(this);
+            }
+            destroy() {
+                if(this.element) {
+                    this.element.removeEventListener('click', this.onClick);
+                    this.element.removeEventListener('touchend', this.onClick);
+                    this.element.remove();
+                    this.element = null;
+                }
+            }
+            addTempClass(cls, duration) {
+                if(!this.element) return;
+                this.element.classList.add(cls);
+                setTimeout(() => { if(this.element) this.element.classList.remove(cls); }, duration);
+            }
+        }
+
+        function calcCellSize() {
+            const containerWidth = boardContainer.clientWidth - 16;
+            return Math.max(46, Math.min(68, Math.floor(containerWidth / COLS)));
+        }
+        function setupBoardSize() {
+            cellSize = calcCellSize();
+            boardInner.style.width = `${cellSize * COLS}px`;
+            boardInner.style.height = `${cellSize * ROWS}px`;
+        }
+
+        function createBird(type, row, col) {
+            const bird = new Bird(type, row, col);
+            bird.createElement();
+            bird.updatePosition();
+            boardInner.appendChild(bird.element);
+            return bird;
+        }
+
+        function generateRandomType(exclude = []) {
+            const available = [];
+            for(let t=0; t<BIRD_EMOJIS.length; t++) if(!exclude.includes(t)) available.push(t);
+            return available[Math.floor(Math.random() * available.length)];
+        }
+
+        function buildInitialGrid() {
+            grid = []; allBirds = []; birdIdCounter = 0;
+            boardInner.innerHTML = '';
+            for(let r=0; r<ROWS; r++) {
+                grid[r] = [];
+                for(let c=0; c<COLS; c++) {
+                    const exclude = [];
+                    if(c>=2 && grid[r][c-1] && grid[r][c-2] && grid[r][c-1].type === grid[r][c-2].type)
+                        exclude.push(grid[r][c-1].type);
+                    if(r>=2 && grid[r-1][c] && grid[r-2][c] && grid[r-1][c].type === grid[r-2][c].type)
+                        exclude.push(grid[r-1][c].type);
+                    const type = generateRandomType(exclude);
+                    const bird = createBird(type, r, c);
+                    grid[r][c] = bird;
+                    allBirds.push(bird);
+                }
+            }
+        }
+
+        function findMatchGroups() {
+            const groups = [];
+            for(let r=0; r<ROWS; r++) {
+                let c=0;
+                while(c<COLS) {
+                    const bird = grid[r][c];
+                    if(!bird) { c++; continue; }
+                    let end = c+1;
+                    while(end<COLS && grid[r][end] && grid[r][end].type === bird.type) end++;
+                    const len = end-c;
+                    if(len >= 3) {
+                        const gems = [];
+                        for(let i=c; i<end; i++) if(grid[r][i]) gems.push(grid[r][i]);
+                        groups.push({ gems, direction: 'h' });
+                    }
+                    c = end;
+                }
+            }
+            for(let c=0; c<COLS; c++) {
+                let r=0;
+                while(r<ROWS) {
+                    const bird = grid[r][c];
+                    if(!bird) { r++; continue; }
+                    let end = r+1;
+                    while(end<ROWS && grid[end][c] && grid[end][c].type === bird.type) end++;
+                    const len = end-r;
+                    if(len >= 3) {
+                        const gems = [];
+                        for(let i=r; i<end; i++) if(grid[i][c]) gems.push(grid[i][c]);
+                        groups.push({ gems, direction: 'v' });
+                    }
+                    r = end;
+                }
+            }
+            return groups;
+        }
+
+        function swapBirdPositions(a, b) {
+            const rA=a.row, cA=a.col, rB=b.row, cB=b.col;
+            grid[rA][cA] = b; grid[rB][cB] = a;
+            a.row = rB; a.col = cB; b.row = rA; b.col = cA;
+        }
+
+        function hasValidMoves() {
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    if(c+1<COLS && grid[r][c] && grid[r][c+1]) {
+                        swapBirdPositions(grid[r][c], grid[r][c+1]);
+                        const groups = findMatchGroups();
+                        swapBirdPositions(grid[r][c], grid[r][c+1]);
+                        if(groups.length>0) return true;
+                    }
+                    if(r+1<ROWS && grid[r][c] && grid[r+1][c]) {
+                        swapBirdPositions(grid[r][c], grid[r+1][c]);
+                        const groups = findMatchGroups();
+                        swapBirdPositions(grid[r][c], grid[r+1][c]);
+                        if(groups.length>0) return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function findHintMove() {
+            // 同前
+            for(let r=0; r<ROWS; r++) {
+                for(let c=0; c<COLS; c++) {
+                    if(c+1<COLS && grid[r][c] && grid[r][c+1]) {
+                        swapBirdPositions(grid[r][c], grid[r][c+1]);
+                        if(findMatchGroups().length>0) { swapBirdPositions(grid[r][c], grid[r][c+1]); return {b1:grid[r][c], b2:grid[r][c+1]}; }
+                        swapBirdPositions(grid[r][c], grid[r][c+1]);
+                    }
+                    if(r+1<ROWS && grid[r][c] && grid[r+1][c]) {
+                        swapBirdPositions(grid[r][c], grid[r+1][c]);
+                        if(findMatchGroups().length>0) { swapBirdPositions(grid[r][c], grid[r+1][c]); return {b1:grid[r][c], b2:grid[r+1][c]}; }
+                        swapBirdPositions(grid[r][c], grid[r+1][c]);
+                    }
+                }
+            }
+            return null;
+        }
+
+        function handleBirdClick(bird) {
+            if(selectedBird === null) selectBird(bird);
+            else if(selectedBird === bird) deselectBird();
+            else if(isAdjacent(selectedBird, bird)) {
+                const a = selectedBird, b = bird;
+                deselectBird();
+                attemptSwap(a, b);
+            } else {
+                deselectBird();
+                selectBird(bird);
+            }
+        }
+
+        function selectBird(bird) { selectedBird = bird; if(bird.element) bird.element.classList.add('selected'); }
+        function deselectBird() {
+            if(selectedBird && selectedBird.element) selectedBird.element.classList.remove('selected');
+            selectedBird = null;
+        }
+        function isAdjacent(a,b) { return (Math.abs(a.row-b.row)===1 && a.col===b.col) || (Math.abs(a.col-b.col)===1 && a.row===b.row); }
+
+        async function attemptSwap(a, b) {
+            if(isProcessing || gameEnded) return;
+            isProcessing = true;
+            currentCombo = 0;
+            swapBirdPositions(a,b);
+            updateAllPositions();
+            await sleep(300);
+            const groups = findMatchGroups();
+            if(groups.length > 0) {
+                movesLeft--;
+                updateMovesDisplay();
+                await processMatchChain(groups);
+                AudioManager.playClearSound();
+            } else {
+                swapBirdPositions(a,b);
+                updateAllPositions();
+                await sleep(300);
+            }
+            if(movesLeft <= 0 && !gameEnded) {
+                gameEnded = true;
+                showMessagePopup('💔 步数用尽，挑战失败');
+                stopBgMusic();
+                isProcessing = true;
+                return;
+            }
+            if(!hasValidMoves() && !gameEnded) {
+                showNoMovesMsg();
+                await sleep(1800);
+                if(!gameEnded) reshuffleBoard();
+            }
+            isProcessing = false;
+            checkGameEnd();
+        }
+
+        async function processMatchChain(initialGroups) {
+            let groups = initialGroups;
+            while(groups.length > 0 && !gameEnded) {
+                currentCombo++;
+                const birdsToRemoveSet = new Set();
+                for(const group of groups) {
+                    const len = group.gems.length;
+                    if(len >= 5) {
+                        const type = group.gems[0].type;
+                        for(const bird of allBirds) if(bird.type === type) birdsToRemoveSet.add(bird.id);
+                        for(const bird of allBirds) if(bird.type === type) bird.addTempClass('special-clear', 600);
+                        showComboText('🌈 彩虹清屏！');
+                    } else if(len === 4) {
+                        const dir = group.direction;
+                        const refBird = group.gems[0];
+                        if(dir === 'h') {
+                            for(let c=0; c<COLS; c++) if(grid[refBird.row][c]) birdsToRemoveSet.add(grid[refBird.row][c].id);
+                            for(let c=0; c<COLS; c++) if(grid[refBird.row][c]) grid[refBird.row][c].addTempClass('special-clear', 500);
+                            showComboText('↔️ 横扫一行！');
+                        } else {
+                            for(let r=0; r<ROWS; r++) if(grid[r][refBird.col]) birdsToRemoveSet.add(grid[r][refBird.col].id);
+                            for(let r=0; r<ROWS; r++) if(grid[r][refBird.col]) grid[r][refBird.col].addTempClass('special-clear', 500);
+                            showComboText('↕️ 竖扫一列！');
+                        }
+                    } else {
+                        for(const bird of group.gems) birdsToRemoveSet.add(bird.id);
+                    }
+                }
+                const birdsToRemove = allBirds.filter(b => birdsToRemoveSet.has(b.id));
+                const basePoints = birdsToRemove.length * 10;
+                const comboBonus = currentCombo > 1 ? Math.floor(basePoints * (currentCombo-1) * 0.4) : 0;
+                addScore(basePoints + comboBonus);
+                for(const bird of birdsToRemove) bird.setRemoving();
+                await sleep(350);
+                removeBirds(birdsToRemove);
+                await applyGravity();
+                await fillEmptySpots();
+                await sleep(320);
+                if(gameEnded) break;
+                groups = findMatchGroups();
+            }
+            currentCombo = 0;
+        }
+
+        function removeBirds(birds) {
+            const ids = new Set(birds.map(b=>b.id));
+            for(let r=0; r<ROWS; r++) for(let c=0; c<COLS; c++) if(grid[r][c] && ids.has(grid[r][c].id)) grid[r][c] = null;
+            for(const bird of birds) bird.destroy();
+            allBirds = allBirds.filter(b => !ids.has(b.id));
+        }
+
+        async function applyGravity() {
+            let moved = false;
+            for(let c=0; c<COLS; c++) {
+                let writeRow = ROWS-1;
+                for(let r=ROWS-1; r>=0; r--) {
+                    if(grid[r][c]) {
+                        if(r !== writeRow) {
+                            grid[writeRow][c] = grid[r][c];
+                            grid[r][c] = null;
+                            grid[writeRow][c].row = writeRow;
+                            moved = true;
+                        }
+                        writeRow--;
+                    }
+                }
+            }
+            if(moved) updateAllPositions();
+        }
+
+        async function fillEmptySpots() {
+            for(let c=0; c<COLS; c++) {
+                let emptyCount = 0;
+                for(let r=0; r<ROWS; r++) if(!grid[r][c]) emptyCount++; else break;
+                for(let i=0; i<emptyCount; i++) {
+                    const type = Math.floor(Math.random() * BIRD_EMOJIS.length);
+                    const bird = new Bird(type, -(emptyCount - i), c);
+                    bird.createElement();
+                    boardInner.appendChild(bird.element);
+                    bird.row = i;
+                    bird.updatePosition();
+                    grid[i][c] = bird;
+                    allBirds.push(bird);
+                }
+            }
+        }
+
+        function reshuffleBoard() {
+            deselectBird();
+            boardInner.innerHTML = '';
+            allBirds = []; grid = []; birdIdCounter = 0;
+            buildInitialGrid();
+            let attempts = 0;
+            while((findMatchGroups().length>0 || !hasValidMoves()) && attempts<40) {
+                boardInner.innerHTML=''; allBirds=[]; grid=[]; birdIdCounter=0;
+                buildInitialGrid(); attempts++;
+            }
+            updateAllPositions();
+        }
+
+        function updateAllPositions() { allBirds.forEach(b=>b.updatePosition()); }
+
+        function addScore(p) {
+            score += p;
+            scoreValueEl.textContent = score.toLocaleString();
+            scoreValueEl.classList.remove('pop');
+            void scoreValueEl.offsetWidth;
+            scoreValueEl.classList.add('pop');
+
+            if (!milestoneShown && currentLevel && score >= currentLevel.milestone) {
+                milestoneShown = true;
+                showMessagePopup(currentLevel.milestoneMsg);
+            }
+            if (!levelPassed && currentLevel && score >= currentLevel.target && movesLeft >= 0) {
+                levelPassed = true;
+                gameEnded = true;
+                stopBgMusic();
+                showMessagePopup(currentLevel.passMsg);
+                saveProgress(currentLevel.id);
+                isProcessing = true;
+            }
+        }
+
+        function updateMovesDisplay() { movesValueEl.textContent = movesLeft.toString(); }
+        function showComboText(text) {
+            comboDisplay.textContent = text;
+            comboDisplay.classList.remove('show');
+            void comboDisplay.offsetWidth;
+            comboDisplay.classList.add('show');
+        }
+        function showMessagePopup(text) {
+            const existing = document.querySelector('.message-popup');
+            if(existing) existing.remove();
+            const popup = document.createElement('div');
+            popup.className = 'message-popup';
+            popup.textContent = text;
+            boardContainer.appendChild(popup);
+            setTimeout(() => { if(popup.parentNode) popup.remove(); }, 5200);
+        }
+        function showNoMovesMsg() {
+            const msg = document.createElement('div'); msg.className='no-moves-msg'; msg.textContent='🔄 重新洗牌中...';
+            boardInner.appendChild(msg);
+            setTimeout(()=>{ if(msg.parentNode) msg.remove(); }, 2000);
+        }
+        function checkGameEnd() {
+            if (gameEnded) {
+                isProcessing = true;
+                stopBgMusic();
+            }
+        }
+        function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+
+        function stopBgMusic() { AudioManager.stopBgMusic(); }
+
+        // ========== 进度保存 ==========
+        function getProgress() {
+            try { return JSON.parse(localStorage.getItem('birdMatchProgress')) || []; }
+            catch { return []; }
+        }
+        function saveProgress(levelId) {
+            const p = getProgress();
+            if (!p.includes(levelId)) {
+                p.push(levelId);
+                localStorage.setItem('birdMatchProgress', JSON.stringify(p));
+            }
+            renderLevelSelect();
+        }
+
+        // ========== 选关界面 ==========
+        function renderLevelSelect() {
+            const progress = getProgress();
+            levelGrid.innerHTML = '';
+            levels.forEach((level, idx) => {
+                const btn = document.createElement('div');
+                btn.className = 'level-btn';
+                if (progress.includes(idx)) {
+                    btn.classList.add('completed');
+                }
+                btn.textContent = idx + 1;
+                btn.addEventListener('click', () => startLevel(idx));
+                levelGrid.appendChild(btn);
+            });
+        }
+
+        function showSelectScreen() {
+            stopBgMusic();
+            gameScreen.classList.remove('active');
+            selectScreen.classList.add('active');
+            renderLevelSelect();
+        }
+
+        function startLevel(levelIndex) {
+            if (!levels[levelIndex]) return;
+            currentLevel = levels[levelIndex];
+            levelTitle.textContent = `🐦 ${currentLevel.name}`;
+            targetValueEl.textContent = currentLevel.target.toLocaleString();
+            movesLeft = currentLevel.moves;
+            score = 0;
+            milestoneShown = false;
+            levelPassed = false;
+            gameEnded = false;
+            isProcessing = false;
+            selectedBird = null;
+            deselectBird();
+            boardInner.innerHTML = '';
+            allBirds = []; grid = []; birdIdCounter = 0;
+            setupBoardSize();
+            buildInitialGrid();
+            let attempts = 0;
+            while((findMatchGroups().length>0 || !hasValidMoves()) && attempts<30) {
+                boardInner.innerHTML=''; allBirds=[]; grid=[]; birdIdCounter=0;
+                buildInitialGrid(); attempts++;
+            }
+            updateAllPositions();
+            updateMovesDisplay();
+            scoreValueEl.textContent = '0';
+            selectScreen.classList.remove('active');
+            gameScreen.classList.add('active');
+            AudioManager.startBgMusic();
+        }
+
+        // 按钮事件
+        document.getElementById('btnReset').addEventListener('click', () => {
+            if (currentLevel !== null) startLevel(currentLevel.id);
+        });
+        document.getElementById('btnHint').addEventListener('click', () => {
+            if(isProcessing || gameEnded) return;
+            const h = findHintMove();
+            if(h) {
+                if(h.b1.element) h.b1.element.classList.add('hint-gem');
+                if(h.b2.element) h.b2.element.classList.add('hint-gem');
+                setTimeout(()=>{
+                    if(h.b1.element) h.b1.element.classList.remove('hint-gem');
+                    if(h.b2.element) h.b2.element.classList.remove('hint-gem');
+                }, 2500);
+            }
+        });
+        document.getElementById('btnBack').addEventListener('click', () => {
+            showSelectScreen();
+        });
+
+        window.addEventListener('resize', () => {
+            if (gameScreen.classList.contains('active') && !isProcessing && !gameEnded) {
+                setupBoardSize();
+                updateAllPositions();
+            }
+        });
+        window.addEventListener('keydown', (e) => {
+            if(e.key==='h'||e.key==='H') document.getElementById('btnHint').click();
+            else if(e.key==='r'||e.key==='R') document.getElementById('btnReset').click();
+            else if(e.key==='Escape') deselectBird();
+        });
+
+        // 启动
+        renderLevelSelect();
+        // 自动进入第一关（可选，目前停留在选关界面）
+    })();
+</script>
+</body>
+</html>
